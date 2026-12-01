@@ -1,0 +1,215 @@
+services:
+  # ---------------- Databases (Database-per-Service) ----------------
+  user-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${USER_DB_USER:-user_admin}
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD:-user_secret_pass}
+      POSTGRES_DB: ${USER_DB_NAME:-users_db}
+    volumes:
+      - user_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${USER_DB_USER:-user_admin} -d ${USER_DB_NAME:-users_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - shopflow-net
+
+  product-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${PRODUCT_DB_USER:-product_admin}
+      POSTGRES_PASSWORD: ${PRODUCT_DB_PASSWORD:-product_secret_pass}
+      POSTGRES_DB: ${PRODUCT_DB_NAME:-products_db}
+    volumes:
+      - product_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PRODUCT_DB_USER:-product_admin} -d ${PRODUCT_DB_NAME:-products_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - shopflow-net
+
+  payment-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${PAYMENT_DB_USER:-payment_admin}
+      POSTGRES_PASSWORD: ${PAYMENT_DB_PASSWORD:-payment_secret_pass}
+      POSTGRES_DB: ${PAYMENT_DB_NAME:-payments_db}
+    volumes:
+      - payment_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PAYMENT_DB_USER:-payment_admin} -d ${PAYMENT_DB_NAME:-payments_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - shopflow-net
+
+  order-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${ORDER_DB_USER:-order_admin}
+      POSTGRES_PASSWORD: ${ORDER_DB_PASSWORD:-order_secret_pass}
+      POSTGRES_DB: ${ORDER_DB_NAME:-orders_db}
+    volumes:
+      - order_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${ORDER_DB_USER:-order_admin} -d ${ORDER_DB_NAME:-orders_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - shopflow-net
+
+  # ---------------- Microservices ----------------
+  user-service:
+    build: ./services/user-service
+    container_name: shopflow-user-service
+    ports:
+      - "${USER_SERVICE_PORT:-8001}:8001"
+    environment:
+      PORT: 8001
+      SERVICE_NAME: user-service
+      DATABASE_URL: postgresql://${USER_DB_USER:-user_admin}:${USER_DB_PASSWORD:-user_secret_pass}@user-db:5432/${USER_DB_NAME:-users_db}
+    depends_on:
+      user-db:
+        condition: service_healthy
+    networks:
+      - shopflow-net
+
+  product-service:
+    build: ./services/product-service
+    container_name: shopflow-product-service
+    ports:
+      - "${PRODUCT_SERVICE_PORT:-8002}:8002"
+    environment:
+      PORT: 8002
+      SERVICE_NAME: product-service
+      DATABASE_URL: postgresql://${PRODUCT_DB_USER:-product_admin}:${PRODUCT_DB_PASSWORD:-product_secret_pass}@product-db:5432/${PRODUCT_DB_NAME:-products_db}
+    depends_on:
+      product-db:
+        condition: service_healthy
+    networks:
+      - shopflow-net
+
+  payment-service:
+    build: ./services/payment-service
+    container_name: shopflow-payment-service
+    ports:
+      - "${PAYMENT_SERVICE_PORT:-8003}:8003"
+    environment:
+      PORT: 8003
+      SERVICE_NAME: payment-service
+      DATABASE_URL: postgresql://${PAYMENT_DB_USER:-payment_admin}:${PAYMENT_DB_PASSWORD:-payment_secret_pass}@payment-db:5432/${PAYMENT_DB_NAME:-payments_db}
+    depends_on:
+      payment-db:
+        condition: service_healthy
+    networks:
+      - shopflow-net
+
+  order-service:
+    build: ./services/order-service
+    container_name: shopflow-order-service
+    ports:
+      - "${ORDER_SERVICE_PORT:-8004}:8004"
+    environment:
+      PORT: 8004
+      SERVICE_NAME: order-service
+      DATABASE_URL: postgresql://${ORDER_DB_USER:-order_admin}:${ORDER_DB_PASSWORD:-order_secret_pass}@order-db:5432/${ORDER_DB_NAME:-orders_db}
+      USER_SERVICE_URL: http://user-service:8001
+      PRODUCT_SERVICE_URL: http://product-service:8002
+      PAYMENT_SERVICE_URL: http://payment-service:8003
+    depends_on:
+      order-db:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      product-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+    networks:
+      - shopflow-net
+
+  # ---------------- Observability Stack ----------------
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: shopflow-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - shopflow-net
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: shopflow-cadvisor
+    ports:
+      - "8080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks:
+      - shopflow-net
+
+  loki:
+    image: grafana/loki:3.2.1
+    container_name: shopflow-loki
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./infra/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    networks:
+      - shopflow-net
+
+  promtail:
+    image: grafana/promtail:3.2.1
+    container_name: shopflow-promtail
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./infra/promtail/promtail-config.yml:/etc/promtail/config.yml:ro
+    command: -config.file=/etc/promtail/config.yml
+    depends_on:
+      - loki
+    networks:
+      - shopflow-net
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: shopflow-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+    networks:
+      - shopflow-net
+
+volumes:
+  user_db_data:
+  product_db_data:
+  payment_db_data:
+  order_db_data:
+  prometheus_data:
+  loki_data:
+  grafana_data:
+
+networks:
+  shopflow-net:
+    driver: bridge
