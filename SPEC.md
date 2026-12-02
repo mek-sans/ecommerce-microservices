@@ -41,7 +41,7 @@ Build order: `user-service`, `product-service`, `payment-service` (parallel) →
 - **Observability:**
   - **Metrics:** `prom-client` (`/metrics` endpoint) + Prometheus + Grafana + cAdvisor (container CPU/memory)
   - **Centralized Logging:** `pino` + `pino-http` (structured JSON logs with `x-request-id`) → Promtail → Grafana Loki → Grafana
-- **Cloud Hosting (Target):** Oracle Cloud Always Free (Ampere ARM64 Ubuntu VM, up to 4 OCPUs / 24 GB RAM) running Docker Compose
+- **Cloud Hosting (Target):** Render.com (4 Free Web Services from Docker Hub images) + Neon.tech (4 isolated PostgreSQL databases) — 100% free, no credit card; GitHub Codespaces for live Docker Compose observability demo
 
 ---
 

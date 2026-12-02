@@ -6,7 +6,7 @@
   - Member 1: `user-service` + unit tests + CI setup
   - Member 2: `product-service` + unit tests + Docker Compose
   - Member 3: `payment-service` + unit tests + Prometheus/Grafana
-  - Member 4: `order-service` + integration flow + Loki/Promtail + Oracle Cloud deployment
+  - Member 4: `order-service` + integration flow + Loki/Promtail + Render/Neon deployment
 
 ## Page 2: Architecture & Service Responsibilities
 - Include Mermaid/PNG diagram from `docs/architecture.md`.
@@ -19,7 +19,7 @@
 
 ## Page 4: CI/CD Pipeline & Cloud Deployment
 - GitHub Actions matrix (`eslint` + `jest --coverage` → multi-arch `linux/amd64,linux/arm64` Docker Hub push).
-- Oracle Cloud Always Free ARM64 VM deployment via `docker-compose.prod.yml`.
+- Render.com (4 Web Services from Docker Hub) + Neon.tech (4 isolated PostgreSQL DBs) + GitHub Codespaces for full Docker Compose observability.
 
 ## Page 5: Observability & Relevant Links
 - **Centralized Logging:** `pino` JSON logs + Promtail + Loki + `x-request-id` error investigation screenshot.
@@ -31,5 +31,5 @@
     - `https://hub.docker.com/r/<USER>/shopflow-product-service`
     - `https://hub.docker.com/r/<USER>/shopflow-payment-service`
     - `https://hub.docker.com/r/<USER>/shopflow-order-service`
-  - Live Deployed Services (Oracle Cloud): `http://<VM_IP>:8001` – `:8004`
+  - Live Deployed Services (Render): `https://shopflow-user-service.onrender.com`, `https://shopflow-product-service.onrender.com`, `https://shopflow-payment-service.onrender.com`, `https://shopflow-order-service.onrender.com`
   - Live Grafana Dashboard: `http://<VM_IP>:3000`

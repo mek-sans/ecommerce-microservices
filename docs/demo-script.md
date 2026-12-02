@@ -1,6 +1,6 @@
 # ShopFlow 10-Minute Presentation & Demo Script
 
-Replace `HOST=localhost` with `HOST=<VM_PUBLIC_IP>` when demonstrating on Oracle Cloud.
+Replace `HOST=localhost` with your Render service URLs (or Codespaces forwarded URLs) when demonstrating live.
 
 ## 1. Verify All Services Are Healthy (1 min)
 ```bash
