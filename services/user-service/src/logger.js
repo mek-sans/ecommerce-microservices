@@ -9,8 +9,7 @@ const lokiHost = process.env.LOKI_HOST;
 function buildLogger() {
   const baseConfig = {
     level: logLevel,
-    base: { service: serviceName },
-    timestamp: pino.stdTimeFunctions.isoTime
+    base: { service: serviceName }
   };
 
   if (!lokiHost) {
