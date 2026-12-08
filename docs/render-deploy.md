@@ -33,7 +33,16 @@ Create **4 Web Services** using **New + → Web Service → Existing Image**:
 > curl https://shopflow-order-service.onrender.com/health
 > ```
 
-## 3. Observability Demo (Prometheus + Grafana + Loki — No Card)
+## 3. Cloud Centralized Logging (Grafana Cloud Loki — Free, No Card)
+1. Sign up at `https://grafana.com` (Free Forever plan, no credit card).
+2. In your Grafana Cloud Portal → **Loki → Details**, copy:
+   - **URL** (e.g., `https://logs-prod-xxx.grafana.net`) → set as `LOKI_HOST`
+   - **User** (numeric ID) → set as `LOKI_USER`
+   - **Password / API Token** (click *Generate now* with `logs:write`) → set as `LOKI_TOKEN`
+3. Add `LOKI_HOST`, `LOKI_USER`, and `LOKI_TOKEN` as Environment Variables on all 4 Render services.
+4. Open your `https://<your-stack>.grafana.net` → **Explore → grafanacloud-...-logs** and query `{service=~".+"}` or `{service=~".+"} |= "demo-err-001"` to see live Render logs in one place!
+
+## 4. Metrics Dashboard (Prometheus + Grafana)
 Use **GitHub Codespaces** (free 60 hrs/month with any GitHub account):
 1. Open your GitHub repo → **Code → Codespaces → Create codespace on main**.
 2. Run:

@@ -3,12 +3,49 @@ import pino from 'pino';
 import pinoHttp from 'pino-http';
 
 const serviceName = process.env.SERVICE_NAME || 'order-service';
+const logLevel = process.env.LOG_LEVEL || 'info';
+const lokiHost = process.env.LOKI_HOST;
 
-export const logger = pino({
-  level: process.env.LOG_LEVEL || 'info',
-  base: { service: serviceName },
-  timestamp: pino.stdTimeFunctions.isoTime
-});
+function buildLogger() {
+  const baseConfig = {
+    level: logLevel,
+    base: { service: serviceName },
+    timestamp: pino.stdTimeFunctions.isoTime
+  };
+
+  if (!lokiHost) {
+    return pino(baseConfig);
+  }
+
+  return pino({
+    ...baseConfig,
+    transport: {
+      targets: [
+        { target: 'pino/file', options: { destination: 1 }, level: logLevel },
+        {
+          target: 'pino-loki',
+          level: logLevel,
+          options: {
+            batching: true,
+            interval: 5,
+            host: lokiHost,
+            labels: { service: serviceName },
+            ...(process.env.LOKI_USER && process.env.LOKI_TOKEN
+              ? {
+                  basicAuth: {
+                    username: process.env.LOKI_USER,
+                    password: process.env.LOKI_TOKEN
+                  }
+                }
+              : {})
+          }
+        }
+      ]
+    }
+  });
+}
+
+export const logger = buildLogger();
 
 export const httpLogger = pinoHttp({
   logger,
