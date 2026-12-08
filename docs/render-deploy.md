@@ -42,12 +42,10 @@ Create **4 Web Services** using **New + → Web Service → Existing Image**:
 3. Add `LOKI_HOST`, `LOKI_USER`, and `LOKI_TOKEN` as Environment Variables on all 4 Render services.
 4. Open your `https://<your-stack>.grafana.net` → **Explore → grafanacloud-...-logs** and query `{service=~".+"}` or `{service=~".+"} |= "demo-err-001"` to see live Render logs in one place!
 
-## 4. Metrics Dashboard (Prometheus + Grafana)
-Use **GitHub Codespaces** (free 60 hrs/month with any GitHub account):
-1. Open your GitHub repo → **Code → Codespaces → Create codespace on main**.
-2. Run:
-   ```bash
-   cp .env.example .env
-   docker compose up -d
-   ```
-3. In the **Ports** tab, set port `3000` (Grafana) visibility to **Public** and open the URL to show the live Prometheus metrics dashboard and Loki centralized logs.
+## 4. Cloud Metrics Monitoring (Grafana Cloud Prometheus — Free, No Card)
+1. In your Grafana Cloud Portal (`https://grafana.com/orgs/<your-org>`) → **Prometheus → Details**, copy:
+   - **Remote Write Endpoint** (e.g., `https://prometheus-prod-XX-...grafana.net/api/prom/push`) → set as `PROM_URL`
+   - **Username / Instance ID** (numeric ID) → set as `PROM_USER`
+   - **API Token** (create or reuse a policy with `metrics:write` scope) → set as `PROM_TOKEN`
+2. Add `PROM_URL`, `PROM_USER`, and `PROM_TOKEN` as Environment Variables on all 4 Render services.
+3. In Grafana Cloud → **Dashboards → Import**, upload `infra/grafana/provisioning/dashboards/shopflow-overview.json` (select your `grafanacloud-...-prom` datasource) to see live availability, request rate, p95 latency, CPU, and memory!

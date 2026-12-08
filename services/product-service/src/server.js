@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { initDb } from './db.js';
 import { logger } from './logger.js';
+import { startMetricsPush } from './metrics.js';
 
 const port = Number(process.env.PORT || 8002);
 
@@ -11,6 +12,7 @@ async function startWithRetry(retries = 10, delayMs = 2000) {
       const app = createApp();
       app.listen(port, () => {
         logger.info({ port }, 'product-service listening');
+        startMetricsPush();
       });
       return;
     } catch (err) {
